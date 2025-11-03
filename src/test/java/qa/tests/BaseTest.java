@@ -64,4 +64,22 @@ public class BaseTest {
         Assert.fail(String.format("Ожидался один из %s, получен %d", 
             java.util.Arrays.toString(expected), actual));
     }
-}
+    
+    // ========== ПОЛУЧЕНИЕ ДАННЫХ ИЗ JSON ==========
+    
+    /** Получить текст из JSON ответа */
+    protected String text(Response response, String path) {
+        return response.jsonPath().getString(path);
+    }
+    
+    /** Получить число из JSON ответа */
+    protected Integer number(Response response, String path) {
+        return response.jsonPath().getInt(path);
+    }
+    
+    /** Получить первый ID из списка */
+    protected Integer firstId(String path) {
+        Response response = get(path);
+        var list = response.jsonPath().getList("content");
+        return list.isEmpty() ? null : number(response, "content[0].id");
+    }
