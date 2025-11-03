@@ -18,4 +18,15 @@ public class Config {
     
     /** Пароль администратора */
     public static final String ADMIN_PASSWORD = "Admin123!@#";
+    
+    // ========== ТЕСТОВЫЕ ДАННЫЕ ==========
+    
+    /** ID тестового тарифного плана */
+    public static final int TEST_PRICE_PLAN = 2;
+    
+    /** ID тестового пользователя */
+    public static final int TEST_USER_ID = 1;
+    
+    /** Префикс для номеров телефонов */
+    public static final String PHONE_PREFIX = "99680";
 }
