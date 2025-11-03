@@ -4,6 +4,7 @@ import io.restassured.RestAssured;
 import io.restassured.response.Response;
 import qa.config.Config;
 import qa.helpers.AuthHelper;
+import org.testng.Assert;
 
 /**
  * Базовый класс для всех тестов.
@@ -43,5 +44,24 @@ public class BaseTest {
         return RestAssured.given()
             .header("Authorization", "Bearer " + AuthHelper.getToken())
             .delete(Config.BASE_URL + path);
+    }
+    
+    // ========== ПРОВЕРКИ ==========
+    
+    /** Проверить что статус = ожидаемому */
+    protected void checkStatus(Response response, int expected) {
+        int actual = response.statusCode();
+        Assert.assertEquals(actual, expected, 
+            String.format("Ожидался статус %d, получен %d", expected, actual));
+    }
+    
+    /** Проверить что статус один из списка */
+    protected void checkStatusOneOf(Response response, int... expected) {
+        int actual = response.statusCode();
+        for (int status : expected) {
+            if (actual == status) return;
+        }
+        Assert.fail(String.format("Ожидался один из %s, получен %d", 
+            java.util.Arrays.toString(expected), actual));
     }
 }
