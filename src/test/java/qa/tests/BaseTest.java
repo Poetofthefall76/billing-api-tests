@@ -83,3 +83,25 @@ public class BaseTest {
         var list = response.jsonPath().getList("content");
         return list.isEmpty() ? null : number(response, "content[0].id");
     }
+    
+    // ========== СОЗДАНИЕ JSON ==========
+    
+    /** Создать JSON для профиля */
+    protected String json(String phone, int planId, int userId) {
+        return String.format(
+            "{\"msisdn\":\"%s\",\"pricePlanId\":%d,\"userId\":%d}", 
+            phone, planId, userId
+        );
+    }
+    
+    /** Создать JSON для профиля с дефолтными значениями */
+    protected String json(String phone) {
+        return json(phone, Config.TEST_PRICE_PLAN, Config.TEST_USER_ID);
+    }
+    
+    /** Создать уникальный номер телефона */
+    protected String newPhone() {
+        long time = System.currentTimeMillis() % 10000000L;
+        return Config.PHONE_PREFIX + String.format("%07d", time);
+    }
+}
