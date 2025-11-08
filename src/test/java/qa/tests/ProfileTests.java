@@ -1,74 +1,84 @@
 package qa.tests;
 
-import org.testng.annotations.Test;
 import io.restassured.response.Response;
+import org.testng.annotations.Test;
+import qa.config.Config;
+
+import java.util.Map;
 
 //  Тесты для профилей абонентов.
-//  Полный цикл: создание > чтение > обновление > удаление.
-
+//  Каждый тест независим от других.
 public class ProfileTests extends BaseTest {
-    
-    private static Integer createdId;  // ID созданного профиля
 
-    @Test(priority = 1)
-    public void getAll() {
-        // Получить все профили
-        checkStatus(get("/api/admin/profile/all"), 200);
+    @Test
+    public void getAllProfiles() {
+        checkStatus(get(Config.PROFILE_ALL), 200);
     }
-    
-    @Test(priority = 2)
-    public void getAllRemoved() {
-        // Получить удаленные профили
-        checkStatus(get("/api/admin/profile/all-removed"), 200);
+
+    @Test
+    public void getAllRemovedProfiles() {
+        checkStatus(get(Config.PROFILE_ALL_REMOVED), 200);
     }
-    
-    @Test(priority = 3)
-    public void create() {
-        // Создать новый профиль
+
+    @Test
+    public void createProfile() {
         String phone = newPhone();
-        
-        Response response = post("/api/admin/profile/create", json(phone));
+        Map<String, Object> body = json(phone);
+
+        Response response = post(Config.PROFILE_CREATE, body);
         checkStatus(response, 201);
-        createdId = number(response, "content.id");
     }
-    
-    @Test(priority = 4)
-    public void getById() {
-        // Получить профиль по ID
-        if (createdId != null) {
-            checkStatus(get("/api/admin/profile/" + createdId), 200);
-        }
+
+    @Test
+    public void getProfileById() {
+        // Создаем профиль и получаем его по ID
+        int profileId = createProfileAndGetId();
+        checkStatus(get(Config.PROFILE_BY_ID + profileId), 200);
     }
-    
-    @Test(priority = 5)
-    public void getByMsisdn() {
-        // Получить профиль по номеру телефона
-        if (createdId != null) {
-            Response response = get("/api/admin/profile/" + createdId);
-            String phone = text(response, "content.msisdn");
-            checkStatus(get("/api/admin/profile/getByMsisdn/" + phone), 200);
-        }
+
+    @Test
+    public void getProfileByMsisdn() {
+        // Создаем профиль и получаем его по номеру телефона
+        String phone = newPhone();
+        createProfileAndGetId(phone);
+        checkStatus(get(Config.PROFILE_BY_MSISDN + phone), 200);
     }
-    
-    @Test(priority = 6)
-    public void update() {
-        // Обновить профиль (сменить тарифный план)
-        if (createdId != null) {
-            Response response = get("/api/admin/profile/" + createdId);
-            String phone = text(response, "content.msisdn");
-            String body = json(phone, 1, 1);  // Новый тарифный план
-            checkStatus(put("/api/admin/profile/update/" + createdId, body), 200);
-        }
+
+    @Test
+    public void updateProfile() {
+        // Создаем профиль, затем обновляем его
+        String phone = newPhone();
+        int profileId = createProfileAndGetId(phone);
+
+        // Обновляем тарифный план
+        Map<String, Object> updatedBody = json(phone, 1, 1);
+        checkStatus(put(Config.PROFILE_UPDATE + profileId, updatedBody), 200);
     }
-    
-    @Test(priority = 7)
-    public void delete() {
-        // Удалить профиль
-        if (createdId != null) {
-            checkStatusOneOf(
-                delete("/api/admin/profile/delete/" + createdId), 
-                200, 204
-            );
-        }
+
+    @Test
+    public void deleteProfile() {
+        // Создаем профиль, затем удаляем его
+        int profileId = createProfileAndGetId();
+        checkStatusOneOf(delete(Config.PROFILE_DELETE + profileId), 200, 204);
+    }
+
+    /**
+     * Вспомогательный метод для создания профиля и получения его ID.
+     * @return ID созданного профиля
+     */
+    private int createProfileAndGetId() {
+        return createProfileAndGetId(newPhone());
+    }
+
+    /**
+     * Вспомогательный метод для создания профиля с указанным телефоном и получения его ID.
+     * @param phone номер телефона
+     * @return ID созданного профиля
+     */
+    private int createProfileAndGetId(String phone) {
+        Map<String, Object> body = json(phone);
+        Response response = post(Config.PROFILE_CREATE, body);
+        checkStatus(response, 201);
+        return number(response, "content.id");
     }
 }
