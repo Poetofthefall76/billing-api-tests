@@ -1,6 +1,7 @@
 package qa.tests;
 
 import org.testng.annotations.Test;
+import qa.config.Config;
 
 /**
  * Тесты для счетчиков абонентов.
@@ -11,21 +12,21 @@ public class CounterTests extends BaseTest {
     @Test
     public void getAll() {
         // Получить все счетчики
-        checkStatus(get("/api/admin/counter/all"), 200);
+        checkStatus(get(Config.COUNTER_ALL), 200);
     }
     
     @Test
     public void getAllActive() {
         // Получить только активные счетчики
-        checkStatusOneOf(get("/api/admin/counter/all-active"), 200, 204);
+        checkStatusOneOf(get(Config.COUNTER_ALL_ACTIVE), 200, 204);
     }
     
     @Test
     public void getById() {
         // Получить счетчик по ID
-        Integer id = firstId("/api/admin/counter/all");
+        Integer id = firstId(Config.COUNTER_ALL);
         if (id != null) {
-            checkStatus(get("/api/admin/counter/" + id), 200);
+            checkStatus(get(Config.COUNTER_BY_ID + id), 200);
         }
     }
 }

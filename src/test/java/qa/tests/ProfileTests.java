@@ -2,6 +2,7 @@ package qa.tests;
 
 import org.testng.annotations.Test;
 import io.restassured.response.Response;
+import qa.config.Config;
 
 //  Тесты для профилей абонентов.
 //  Полный цикл: создание > чтение > обновление > удаление.
@@ -13,13 +14,13 @@ public class ProfileTests extends BaseTest {
     @Test(priority = 1)
     public void getAll() {
         // Получить все профили
-        checkStatus(get("/api/admin/profile/all"), 200);
+        checkStatus(get(Config.PROFILE_ALL), 200);
     }
     
     @Test(priority = 2)
     public void getAllRemoved() {
         // Получить удаленные профили
-        checkStatus(get("/api/admin/profile/all-removed"), 200);
+        checkStatus(get(Config.PROFILE_ALL_REMOVED), 200);
     }
     
     @Test(priority = 3)
@@ -27,7 +28,7 @@ public class ProfileTests extends BaseTest {
         // Создать новый профиль
         String phone = newPhone();
         
-        Response response = post("/api/admin/profile/create", json(phone));
+        Response response = post(Config.PROFILE_CREATE, json(phone));
         checkStatus(response, 201);
         createdId = number(response, "content.id");
     }
@@ -36,7 +37,7 @@ public class ProfileTests extends BaseTest {
     public void getById() {
         // Получить профиль по ID
         if (createdId != null) {
-            checkStatus(get("/api/admin/profile/" + createdId), 200);
+            checkStatus(get(Config.PROFILE_BY_ID + createdId), 200);
         }
     }
     
@@ -44,9 +45,9 @@ public class ProfileTests extends BaseTest {
     public void getByMsisdn() {
         // Получить профиль по номеру телефона
         if (createdId != null) {
-            Response response = get("/api/admin/profile/" + createdId);
+            Response response = get(Config.PROFILE_BY_ID + createdId);
             String phone = text(response, "content.msisdn");
-            checkStatus(get("/api/admin/profile/getByMsisdn/" + phone), 200);
+            checkStatus(get(Config.PROFILE_BY_MSISDN + phone), 200);
         }
     }
     
@@ -54,10 +55,10 @@ public class ProfileTests extends BaseTest {
     public void update() {
         // Обновить профиль (сменить тарифный план)
         if (createdId != null) {
-            Response response = get("/api/admin/profile/" + createdId);
+            Response response = get(Config.PROFILE_BY_ID + createdId);
             String phone = text(response, "content.msisdn");
             String body = json(phone, 1, 1);  // Новый тарифный план
-            checkStatus(put("/api/admin/profile/update/" + createdId, body), 200);
+            checkStatus(put(Config.PROFILE_UPDATE + createdId, body), 200);
         }
     }
     
@@ -66,7 +67,7 @@ public class ProfileTests extends BaseTest {
         // Удалить профиль
         if (createdId != null) {
             checkStatusOneOf(
-                delete("/api/admin/profile/delete/" + createdId), 
+                delete(Config.PROFILE_DELETE + createdId), 
                 200, 204
             );
         }

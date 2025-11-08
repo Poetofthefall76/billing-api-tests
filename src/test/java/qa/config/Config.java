@@ -19,6 +19,31 @@ public class Config {
     /** Пароль администратора */
     public static final String ADMIN_PASSWORD = "Admin123!@#";
     
+    // ========== ЭНДПОИНТЫ АВТОРИЗАЦИИ ==========
+    public static final String AUTH_LOGIN = "/api/auth/sign_in";
+
+    // ========== ЭНДПОИНТЫ ПРОФИЛЕЙ ==========
+
+    public static final String PROFILE_ALL = "/api/admin/profile/all";
+    public static final String PROFILE_ALL_REMOVED = "/api/admin/profile/all-removed";
+    public static final String PROFILE_CREATE = "/api/admin/profile/create";
+    public static final String PROFILE_BY_ID = "/api/admin/profile/"; // + {id}
+    public static final String PROFILE_BY_MSISDN = "/api/admin/profile/getByMsisdn/"; // + {msisdn}
+    public static final String PROFILE_UPDATE = "/api/admin/profile/update/"; // + {id}
+    public static final String PROFILE_DELETE = "/api/admin/profile/delete/"; // + {id}
+
+    // ========== ЭНДПОИНТЫ БАЛАНСА ==========
+
+    public static final String BALANCE_ALL = "/api/balance/all";
+    public static final String BALANCE_BY_ID = "/api/balance/"; // + {id}
+    public static final String BALANCE_UPDATE = "/api/balance/update/"; // + {id}
+
+    // ========== ЭНДПОИНТЫ СЧЕТЧИКОВ ==========
+
+    public static final String COUNTER_ALL = "/api/admin/counter/all";
+    public static final String COUNTER_ALL_ACTIVE = "/api/admin/counter/all-active";
+    public static final String COUNTER_BY_ID = "/api/admin/counter/"; // + {id}
+
     // ========== ТЕСТОВЫЕ ДАННЫЕ ==========
     
     /** ID тестового тарифного плана */

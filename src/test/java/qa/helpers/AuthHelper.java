@@ -32,8 +32,9 @@ public class AuthHelper {
 
         ApiResponseDto response = RestAssured.given()
             .contentType("application/json")
+            .baseUri(Config.BASE_URL) // Указываем базовый URL здесь
             .body(loginRequest)
-            .post(Config.BASE_URL + "/api/auth/sign_in")
+            .post(Config.AUTH_LOGIN)
             .as(ApiResponseDto.class);
 
         return response.getContent().getToken();
