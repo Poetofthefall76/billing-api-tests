@@ -2,13 +2,15 @@ package qa.helpers;
 
 import io.restassured.RestAssured;
 import qa.config.Config;
+import qa.dto.ApiResponseDto;
+import qa.dto.LoginRequestDto;
 
 /**
  * Помощник для авторизации в API.
  * Получает и кэширует JWT токен для всех тестов.
  */
 public class AuthHelper {
-    
+
     private static String token;
 
     /**
@@ -21,26 +23,23 @@ public class AuthHelper {
         }
         return token;
     }
-    
+
     /**
      * Выполнить вход в систему и получить токен.
      */
     private static String login() {
-        String body = String.format(
-            "{\"username\":\"%s\",\"password\":\"%s\"}", 
-            Config.ADMIN_USERNAME, 
-            Config.ADMIN_PASSWORD
-        );
-        
-        return RestAssured.given()
+        LoginRequestDto loginRequest = new LoginRequestDto(Config.ADMIN_USERNAME, Config.ADMIN_PASSWORD);
+
+        ApiResponseDto response = RestAssured.given()
             .contentType("application/json")
-            .body(body)
+            .body(loginRequest)
             .post(Config.BASE_URL + "/api/auth/sign_in")
-            .jsonPath()
-            .getString("content.token");
+            .as(ApiResponseDto.class);
+
+        return response.getContent().getToken();
     }
-    
-    /** 
+
+    /**
      * Сбросить токен (для повторного входа).
      */
     public static void resetToken() {
