@@ -91,6 +91,11 @@ public class BaseTest {
         return response.jsonPath().getInt(path);
     }
 
+    /** Получить число с плавающей точкой из JSON ответа */
+    protected Float decimal(Response response, String path) {
+        return response.jsonPath().getFloat(path);
+    }
+
     /** Получить первый ID из списка */
     protected Integer firstId(String path) {
         Response response = get(path);
