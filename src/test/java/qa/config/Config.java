@@ -21,6 +21,7 @@ public class Config {
     
     // ========== ЭНДПОИНТЫ АВТОРИЗАЦИИ ==========
     public static final String AUTH_LOGIN = "/api/auth/sign_in";
+    public static final String AUTH_SIGNUP = "/api/auth/sign_up";
 
     // ========== ЭНДПОИНТЫ ПРОФИЛЕЙ ==========
 
