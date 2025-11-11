@@ -1,50 +1,92 @@
 package qa.helpers;
 
-import com.fasterxml.jackson.core.type.TypeReference;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import io.restassured.RestAssured;
 import qa.config.Config;
 import qa.dto.ApiResponseDto;
 import qa.dto.LoginRequestDto;
 
-import java.io.IOException;
-import java.util.Base64;
-import java.util.Map;
-
 /**
- * Помощник для авторизации в API.
- * Получает и кэширует JWT токен для всех тестов, управляя его жизненным циклом.
+ * Помощник для авторизации в API тестируемой системы.
+ * 
+ * Этот класс решает важную задачу:
+ * - Получение JWT токена для авторизации
+ * - Кэширование токена (чтобы не логиниться перед каждым тестом)
+ * - Переиспользование токена во всех тестах
+ * 
+ * JWT (JSON Web Token) - это зашифрованная строка, которая подтверждает
+ * что пользователь успешно авторизован. Формат примерно такой:
+ * "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY..."
+ * 
+ * Этот токен нужно добавлять в каждый HTTP запрос в заголовок:
+ * Authorization: Bearer {token}
+ * 
+ * Паттерн использования:
+ * 1. Первый тест вызывает getToken()
+ * 2. AuthHelper логинится и сохраняет токен
+ * 3. Все последующие тесты получают сохраненный токен без повторного логина
+ * 4. Это ускоряет выполнение тестов
  */
 public class AuthHelper {
 
+    /**
+     * Сохраненный JWT токен администратора.
+     * 
+     * static означает что переменная принадлежит классу, а не экземпляру.
+     * Это важно для кэширования - один токен на все тесты.
+     * 
+     * Значение null означает что токен еще не получен.
+     * После первого вызова getToken() здесь будет JWT строка.
+     */
     private static String token;
-    private static long tokenExpirationTime; // Время истечения токена в миллисекундах
-
-    // Буфер в секундах, чтобы обновить токен заранее, а не в момент, когда он уже истек
-    private static final long EXPIRATION_BUFFER_SECONDS = 30;
 
     /**
-     * Получить токен авторизации.
-     * Если токен отсутствует или истек, он будет получен заново.
+     * Получить JWT токен для авторизации в API.
+     * 
+     * Логика работы:
+     * 1. Если токен уже получен (token != null) - возвращаем его
+     * 2. Если токена нет (token == null) - вызываем login() для получения
+     * 3. После login() токен сохранится и будет возвращен
+     * 
+     * @return строка с JWT токеном администратора
+     * 
+     * Пример использования:
+     * String token = AuthHelper.getToken();
+     * RequestSpecification spec = new RequestSpecBuilder()
+     *     .addHeader("Authorization", "Bearer " + token)
+     *     .build();
+     * 
+     * Это публичный метод (public), поэтому доступен из любого места в проекте.
+     * Это статический метод (static), вызывается как AuthHelper.getToken() без создания объекта.
      */
     public static String getToken() {
-        if (token == null || isTokenExpired()) {
+        if (token == null) {
             login();
         }
         return token;
     }
 
     /**
-     * Проверяет, истек ли срок действия токена.
-     * @return true, если токен истек или скоро истечет.
-     */
-    private static boolean isTokenExpired() {
-        long bufferMillis = EXPIRATION_BUFFER_SECONDS * 1000;
-        return System.currentTimeMillis() > (tokenExpirationTime - bufferMillis);
-    }
-
-    /**
-     * Выполнить вход в систему, получить и сохранить токен и время его истечения.
+     * Выполнить вход в систему и получить JWT токен.
+     * 
+     * Последовательность действий:
+     * 1. Создается объект запроса LoginRequestDto с логином и паролем из Config
+     * 2. Отправляется POST запрос на эндпоинт /api/auth/sign_in
+     * 3. Ответ автоматически преобразуется в объект ApiResponseDto
+     * 4. Из ответа извлекается токен (response.getContent().getToken())
+     * 5. Токен сохраняется в переменную token
+     * 
+     * Это приватный метод (private), вызывается только внутри этого класса.
+     * Внешний код использует только getToken(), который сам решит когда вызвать login().
+     * 
+     * Формат ответа API:
+     * {
+     *   "code": "OK",
+     *   "content": {
+     *     "username": "superuser",
+     *     "role": "ADMIN",
+     *     "token": "eyJhbGciOiJIUzI1NiIs..."
+     *   }
+     * }
      */
     private static void login() {
         LoginRequestDto loginRequest = new LoginRequestDto(Config.ADMIN_USERNAME, Config.ADMIN_PASSWORD);
@@ -56,38 +98,23 @@ public class AuthHelper {
             .post(Config.AUTH_LOGIN)
             .as(ApiResponseDto.class);
 
-        String receivedToken = response.getContent().getToken();
-        AuthHelper.token = receivedToken;
-        AuthHelper.tokenExpirationTime = getExpirationTimeFromToken(receivedToken);
+        token = response.getContent().getToken();
     }
 
     /**
-     * Декодирует JWT и извлекает из него время истечения.
-     * @param jwtToken токен
-     * @return время истечения в миллисекундах
-     */
-    private static long getExpirationTimeFromToken(String jwtToken) {
-        try {
-            String[] chunks = jwtToken.split("\\.");
-            Base64.Decoder decoder = Base64.getUrlDecoder();
-            String payload = new String(decoder.decode(chunks[1]));
-
-            ObjectMapper mapper = new ObjectMapper();
-            Map<String, Object> payloadMap = mapper.readValue(payload, new TypeReference<>() {});
-
-            // 'exp' claim в JWT — это секунды, конвертируем в миллисекунды
-            long expSeconds = ((Number) payloadMap.get("exp")).longValue();
-            return expSeconds * 1000;
-        } catch (IOException e) {
-            throw new RuntimeException("Не удалось расшифровать JWT токен", e);
-        }
-    }
-
-    /**
-     * Сбросить токен (для повторного входа).
+     * Сбросить сохраненный токен (очистить кэш).
+     * 
+     * После вызова этого метода следующий getToken() снова выполнит login().
+     * 
+     * Использование:
+     * - Тестирование истечения токена
+     * - Смена пользователя (если понадобится логин под другим аккаунтом)
+     * - Очистка состояния между наборами тестов
+     * 
+     * На практике редко нужен, так как токены обычно живут достаточно долго
+     * для прохождения всех тестов.
      */
     public static void resetToken() {
         token = null;
-        tokenExpirationTime = 0;
     }
 }
