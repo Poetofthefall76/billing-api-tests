@@ -1,88 +1,32 @@
 package qa.tests.balance;
 
-import io.restassured.response.Response;
 import org.testng.annotations.Test;
 import qa.tests.BaseTest;
 
-/**
- * Негативные тесты для операций с балансом.
- * Проверяют обработку ошибок и невалидных данных.
- */
 public class BalanceNegativeTests extends BaseTest {
 
-    /**
-     * Тест: получение баланса по несуществующему ID.
-     * GET /api/balance/999999
-     * 
-     * Ожидаемый результат: 404 NOT_FOUND
-     */
     @Test
-    public void shouldReturn404WhenBalanceNotFoundById() {
-        Long nonExistentId = 999999L;
-        
-        Response response = balanceApi.getBalanceById(nonExistentId);
-        
-        assertResponseIsNotFound(response);
+    public void getById_notFound_404() {
+        assertStatus(balanceApi.getById(999999L), 404);
     }
 
-    /**
-     * Тест: обновление баланса отрицательным значением.
-     * PUT /api/balance с amount = -100.0
-     * 
-     * Проверяет валидацию: баланс не может быть отрицательным.
-     * Ожидаемый результат: 400 BAD_REQUEST
-     */
     @Test
-    public void shouldReturn400WhenUpdatingWithNegativeAmount() {
-        Long profileId = 1L;
-        Double negativeAmount = -100.0;
-        
-        Response response = balanceApi.updateBalance(profileId, negativeAmount);
-        
-        assertResponseIsBadRequest(response);
+    public void update_negativeAmount_400() {
+        assertStatus(balanceApi.update(1L, -100.0), 400);
     }
 
-    /**
-     * Тест: обновление баланса со значением null.
-     * 
-     * Проверяет обязательность поля amount.
-     * Ожидаемый результат: 400 BAD_REQUEST
-     */
     @Test
-    public void shouldReturn400WhenUpdatingWithNullAmount() {
-        Long profileId = 1L;
-        
-        Response response = balanceApi.updateBalance(profileId, (Double) null);
-        
-        assertResponseIsBadRequest(response);
+    public void update_nullAmount_400() {
+        assertStatus(balanceApi.update(1L, (Double) null), 400);
     }
 
-    /**
-     * Тест: обновление баланса для несуществующего профиля.
-     * 
-     * Ожидаемый результат: 400 BAD_REQUEST
-     * (API не создаёт баланс автоматически)
-     */
     @Test
-    public void shouldReturn400WhenUpdatingNonExistentBalance() {
-        Long nonExistentId = 999999L;
-        Double amount = 100.0;
-        
-        Response response = balanceApi.updateBalance(nonExistentId, amount);
-        
-        assertResponseIsBadRequest(response);
+    public void update_nonExistent_400() {
+        assertStatus(balanceApi.update(999999L, 100.0), 400);
     }
 
-    /**
-     * Тест: получение баланса с невалидным ID = 0.
-     * 
-     * Проверяет граничное значение (ID должен быть > 0).
-     * Ожидаемый результат: 404 NOT_FOUND
-     */
     @Test
-    public void shouldReturn404WhenRequestingBalanceWithInvalidId() {
-        Response response = balanceApi.getBalanceById(0L);
-        
-        assertResponseIsNotFound(response);
+    public void getById_invalidId_404() {
+        assertStatus(balanceApi.getById(0L), 404);
     }
 }

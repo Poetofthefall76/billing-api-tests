@@ -9,206 +9,111 @@ import qa.utils.MsisdnGenerator;
 
 import static org.testng.Assert.*;
 
-/**
- * Позитивные тесты для операций с профилями.
- * Проверяют успешные CRUD операции через Profile API.
- */
 public class ProfilePositiveTests extends BaseTest {
 
-    /**
-     * Тест: получение списка всех профилей.
-     * GET /api/profile
-     * 
-     * Ожидаемый результат: 200 OK, в ответе массив content
-     */
     @Test
-    public void shouldReturnAllProfiles() {
-        Response response = profileApi.getAllProfiles();
-        
-        assertResponseIsOk(response);
+    public void getAll_200() {
+        Response response = profileApi.getAll();
+        assertStatus(response, 200);
         assertNotNull(response.jsonPath().getList("content"));
     }
 
-    /**
-     * Тест: получение списка удалённых профилей.
-     * GET /api/profile?removed=true
-     * 
-     * Проверяет фильтрацию по soft-delete флагу.
-     * Ожидаемый результат: 200 OK, массив removed профилей
-     */
     @Test
-    public void shouldReturnAllRemovedProfiles() {
-        Response response = profileApi.getAllRemovedProfiles();
-        
-        assertResponseIsOk(response);
+    public void getAllRemoved_200() {
+        Response response = profileApi.getAllRemoved();
+        assertStatus(response, 200);
         assertNotNull(response.jsonPath().getList("content"));
     }
 
-    /**
-     * Тест: создание профиля с валидными данными.
-     * POST /api/profile
-     * 
-     * Проверки:
-     * - 201 CREATED
-     * - Сгенерирован ID
-     * - MSISDN совпадает с отправленным
-     * - pricePlanId и userId совпадают с дефолтными
-     */
     @Test
-    public void shouldCreateProfileWithValidData() {
+    public void create_validData_201() {
         String msisdn = MsisdnGenerator.generateUniqueMsisdn();
+        Response response = profileApi.create(msisdn, Config.DEFAULT_PRICE_PLAN_ID, Config.DEFAULT_USER_ID);
+        assertStatus(response, 201);
         
-        Response response = profileApi.createProfile(msisdn, 
-                Config.DEFAULT_PRICE_PLAN_ID, Config.DEFAULT_USER_ID);
-        
-        assertResponseIsCreated(response);
-        ProfileResponse profile = extractProfileFromResponse(response);
-        
+        ProfileResponse profile = extract(response, ProfileResponse.class);
         assertNotNull(profile.getId());
-        assertProfileMsisdn(profile, msisdn);
-        assertEquals(profile.getPricePlanId(), Config.DEFAULT_PRICE_PLAN_ID);
-        assertEquals(profile.getUserId(), Config.DEFAULT_USER_ID);
+        assertEquals(profile.getMsisdn(), msisdn);
+        assertNotNull(profile.getUser());
+        assertEquals(profile.getUser().getId(), Config.DEFAULT_USER_ID);
+        assertNotNull(profile.getPricePlan());
+        assertEquals(profile.getPricePlan().getId(), Config.DEFAULT_PRICE_PLAN_ID);
+        assertNotNull(profile.getBalance());
+        assertNotNull(profile.getCounter());
+        assertNotNull(profile.getCreatedAt());
+        assertNotNull(profile.getUpdatedAt());
     }
 
-    /**
-     * Тест: получение профиля по существующему ID.
-     * GET /api/profile/{id}
-     * 
-     * Предусловие: создаём профиль
-     * Проверки: 200 OK, ID совпадает
-     */
     @Test
-    public void shouldGetProfileByExistingId() {
+    public void getById_existing_200() {
         Long profileId = createProfileAndReturnId();
-        
-        Response response = profileApi.getProfileById(profileId);
-        
-        assertResponseIsOk(response);
-        ProfileResponse profile = extractProfileFromResponse(response);
-        assertEquals(profile.getId(), profileId);
+        Response response = profileApi.getById(profileId);
+        assertStatus(response, 200);
+        assertEquals(extract(response, ProfileResponse.class).getId(), profileId);
     }
 
-    /**
-     * Тест: получение профиля по существующему MSISDN.
-     * GET /api/profile?msisdn={msisdn}
-     * 
-     * Предусловие: создаём профиль с известным MSISDN
-     * Проверки: 200 OK, MSISDN совпадает
-     */
     @Test
-    public void shouldGetProfileByExistingMsisdn() {
+    public void getByMsisdn_existing_200() {
         String msisdn = MsisdnGenerator.generateUniqueMsisdn();
         createProfile(msisdn);
-        
-        Response response = profileApi.getProfileByMsisdn(msisdn);
-        
-        assertResponseIsOk(response);
-        ProfileResponse profile = extractProfileFromResponse(response);
-        assertProfileMsisdn(profile, msisdn);
+        Response response = profileApi.getByMsisdn(msisdn);
+        assertStatus(response, 200);
+        assertEquals(extract(response, ProfileResponse.class).getMsisdn(), msisdn);
     }
 
-    /**
-     * Тест: обновление профиля.
-     * PUT /api/profile/{id}
-     * 
-     * Сценарий:
-     * 1. Создаём профиль с оригинальным MSISDN
-     * 2. Обновляем на новый MSISDN и pricePlanId
-     * 3. Получаем профиль и проверяем изменения
-     */
     @Test
-    public void shouldUpdateProfileSuccessfully() {
+    public void update_validData_200() {
         String originalMsisdn = MsisdnGenerator.generateUniqueMsisdn();
         Long profileId = createProfileAndReturnId(originalMsisdn);
         
         String newMsisdn = MsisdnGenerator.generateUniqueMsisdn();
         Long newPricePlanId = 1L;
         
-        Response updateResponse = profileApi.updateProfile(profileId, newMsisdn, 
-                newPricePlanId, Config.DEFAULT_USER_ID);
-        assertResponseIsOk(updateResponse);
+        assertStatus(profileApi.update(profileId, newMsisdn, newPricePlanId, Config.DEFAULT_USER_ID), 200);
         
-        Response getResponse = profileApi.getProfileById(profileId);
-        ProfileResponse updated = extractProfileFromResponse(getResponse);
+        Response getResponse = profileApi.getById(profileId);
+        ProfileResponse updated = extract(getResponse, ProfileResponse.class);
         
-        assertProfileMsisdn(updated, newMsisdn);
-        assertEquals(updated.getPricePlanId(), newPricePlanId);
+        assertEquals(updated.getMsisdn(), newMsisdn);
+        assertNotNull(updated.getPricePlan());
+        assertEquals(updated.getPricePlan().getId(), newPricePlanId);
     }
 
-    /**
-     * Тест: удаление профиля (soft delete).
-     * DELETE /api/profile/{id}
-     * 
-     * ВАЖНО: это soft delete - профиль помечается removed=true
-     * 
-     * Проверки:
-     * - DELETE возвращает 200
-     * - Последующий GET по ID возвращает 404
-     */
     @Test
-    public void shouldDeleteProfileSuccessfully() {
+    public void delete_existing_200() {
         Long profileId = createProfileAndReturnId();
-        
-        Response deleteResponse = profileApi.deleteProfile(profileId);
-        assertStatusCode(deleteResponse, 200);
-        
-        Response getResponse = profileApi.getProfileById(profileId);
-        assertStatusCode(getResponse, 404);
+        assertStatus(profileApi.delete(profileId), 200);
+        assertStatus(profileApi.getById(profileId), 404);
     }
 
-    /**
-     * Тест: создание нескольких профилей для одного пользователя.
-     * 
-     * Проверяет, что один userId может иметь несколько профилей.
-     * Ограничение только по уникальности MSISDN.
-     */
     @Test
-    public void shouldCreateMultipleProfilesForSameUser() {
+    public void create_multipleForSameUser_201() {
         String msisdn1 = MsisdnGenerator.generateUniqueMsisdn();
         String msisdn2 = MsisdnGenerator.generateUniqueMsisdn();
         
-        Response response1 = profileApi.createProfile(msisdn1, 
-                Config.DEFAULT_PRICE_PLAN_ID, Config.DEFAULT_USER_ID);
-        Response response2 = profileApi.createProfile(msisdn2, 
-                Config.DEFAULT_PRICE_PLAN_ID, Config.DEFAULT_USER_ID);
+        Response response1 = profileApi.create(msisdn1, Config.DEFAULT_PRICE_PLAN_ID, Config.DEFAULT_USER_ID);
+        Response response2 = profileApi.create(msisdn2, Config.DEFAULT_PRICE_PLAN_ID, Config.DEFAULT_USER_ID);
         
-        assertResponseIsCreated(response1);
-        assertResponseIsCreated(response2);
+        assertStatus(response1, 201);
+        assertStatus(response2, 201);
         
-        ProfileResponse profile1 = extractProfileFromResponse(response1);
-        ProfileResponse profile2 = extractProfileFromResponse(response2);
+        ProfileResponse profile1 = extract(response1, ProfileResponse.class);
+        ProfileResponse profile2 = extract(response2, ProfileResponse.class);
         
         assertNotEquals(profile1.getId(), profile2.getId());
-        assertProfileMsisdn(profile1, msisdn1);
-        assertProfileMsisdn(profile2, msisdn2);
+        assertEquals(profile1.getMsisdn(), msisdn1);
+        assertEquals(profile2.getMsisdn(), msisdn2);
     }
 
-    /**
-     * Вспомогательный метод: создаёт профиль с уникальным MSISDN.
-     * @return ID созданного профиля
-     */
     private Long createProfileAndReturnId() {
         return createProfileAndReturnId(MsisdnGenerator.generateUniqueMsisdn());
     }
 
-    /**
-     * Вспомогательный метод: создаёт профиль с указанным MSISDN.
-     * @param msisdn телефонный номер
-     * @return ID созданного профиля
-     */
     private Long createProfileAndReturnId(String msisdn) {
-        Response response = profileApi.createProfile(msisdn, 
-                Config.DEFAULT_PRICE_PLAN_ID, Config.DEFAULT_USER_ID);
-        ProfileResponse profile = extractProfileFromResponse(response);
-        return profile.getId();
+        return extract(profileApi.create(msisdn, Config.DEFAULT_PRICE_PLAN_ID, Config.DEFAULT_USER_ID), ProfileResponse.class).getId();
     }
 
-    /**
-     * Вспомогательный метод: создаёт профиль без возврата ID.
-     * @param msisdn телефонный номер
-     */
     private void createProfile(String msisdn) {
-        profileApi.createProfile(msisdn, 
-                Config.DEFAULT_PRICE_PLAN_ID, Config.DEFAULT_USER_ID);
+        profileApi.create(msisdn, Config.DEFAULT_PRICE_PLAN_ID, Config.DEFAULT_USER_ID);
     }
 }

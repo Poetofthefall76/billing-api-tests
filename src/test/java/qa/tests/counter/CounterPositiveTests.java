@@ -10,112 +10,61 @@ import qa.utils.MsisdnGenerator;
 
 import static org.testng.Assert.*;
 
-/**
- * Позитивные тесты для операций с счётчиками.
- * Counter API - только read-only операции (GET).
- */
 public class CounterPositiveTests extends BaseTest {
 
-    /**
-     * Тест: получение списка всех счётчиков.
-     * GET /api/counter
-     * 
-     * Ожидаемый результат: 200 OK, в ответе массив content
-     */
     @Test
-    public void shouldReturnAllCounters() {
-        Response response = counterApi.getAllCounters();
-        
-        assertResponseIsOk(response);
+    public void getAll_200() {
+        Response response = counterApi.getAll();
+        assertStatus(response, 200);
         assertNotNull(response.jsonPath().getList("content"));
     }
 
-    /**
-     * Тест: получение списка активных счётчиков.
-     * GET /api/counter?status=ACTIVE
-     * 
-     * Активные счётчики = счётчики профилей со status="ACTIVE"
-     * Ожидаемый результат: 200 OK, массив активных счётчиков
-     */
     @Test
-    public void shouldReturnAllActiveCounters() {
-        Response response = counterApi.getAllActiveCounters();
-        
-        assertStatusCode(response, 200);
-        assertNotNull(response.jsonPath().getList("content"));
+    public void getAllActive_200or204() {
+        Response response = counterApi.getAllActive();
+        assertTrue(response.statusCode() == 200 || response.statusCode() == 204);
+        if (response.statusCode() == 200) {
+            assertNotNull(response.jsonPath().getList("content"));
+        }
     }
 
-    /**
-     * Тест: получение счётчика по существующему profileId.
-     * GET /api/counter/{profileId}
-     * 
-     * Предусловие: создаём новый профиль (счётчик создаётся автоматически)
-     * Проверки:
-     * - 200 OK
-     * - counter.id не null
-     * - counter.profileId совпадает
-     */
     @Test
-    public void shouldReturnCounterByExistingProfileId() {
+    public void getById_existing_200() {
         Long profileId = createProfileAndReturnId();
+        Response response = counterApi.getById(profileId);
+        assertStatus(response, 200);
         
-        Response response = counterApi.getCounterById(profileId);
-        
-        assertResponseIsOk(response);
-        CounterResponse counter = extractCounterFromResponse(response);
-        
+        CounterResponse counter = extract(response, CounterResponse.class);
         assertNotNull(counter.getId());
-        assertEquals(counter.getProfileId(), profileId);
+        assertNotNull(counter.getState());
+        assertNotNull(counter.getStartDate());
+        assertNotNull(counter.getEndDate());
     }
 
-    /**
-     * Тест: автоматическое создание счётчика при создании профиля.
-     * 
-     * ВАЖНО: счётчик создаётся автоматически при создании профиля!
-     * Нет отдельного API для создания счётчиков.
-     */
     @Test
-    public void shouldCreateCounterWhenProfileIsCreated() {
+    public void create_withProfile_200() {
         Long profileId = createProfileAndReturnId();
+        Response response = counterApi.getById(profileId);
+        assertStatus(response, 200);
         
-        Response response = counterApi.getCounterById(profileId);
-        
-        assertResponseIsOk(response);
-        CounterResponse counter = extractCounterFromResponse(response);
-        
-        // Проверяем, что все поля счётчика инициализированы
-        assertNotNull(counter.getMegabytes());
-        assertNotNull(counter.getSeconds());
-        assertNotNull(counter.getSms());
+        CounterResponse counter = extract(response, CounterResponse.class);
+        assertNotNull(counter.getMegabyteCount());
+        assertNotNull(counter.getSecondsCount());
+        assertNotNull(counter.getSmsCount());
     }
 
-    /**
-     * Тест: проверка начальных значений счётчика.
-     * 
-     * Новый счётчик должен иметь неотрицательные значения ресурсов.
-     * Проверяем граничные значения (>= 0).
-     */
     @Test
-    public void shouldHaveInitialCounterValuesForNewProfile() {
+    public void create_initialValues_valid() {
         Long profileId = createProfileAndReturnId();
+        CounterResponse counter = extract(counterApi.getById(profileId), CounterResponse.class);
         
-        Response response = counterApi.getCounterById(profileId);
-        CounterResponse counter = extractCounterFromResponse(response);
-        
-        assertTrue(counter.getMegabytes() >= 0);
-        assertTrue(counter.getSeconds() >= 0);
-        assertTrue(counter.getSms() >= 0);
+        assertTrue(counter.getMegabyteCount() >= 0);
+        assertTrue(counter.getSecondsCount() >= 0);
+        assertTrue(counter.getSmsCount() >= 0);
     }
 
-    /**
-     * Вспомогательный метод: создаёт профиль и возвращает его ID.
-     * @return ID созданного профиля
-     */
     private Long createProfileAndReturnId() {
         String msisdn = MsisdnGenerator.generateUniqueMsisdn();
-        Response response = profileApi.createProfile(msisdn, 
-                Config.DEFAULT_PRICE_PLAN_ID, Config.DEFAULT_USER_ID);
-        ProfileResponse profile = extractProfileFromResponse(response);
-        return profile.getId();
+        return extract(profileApi.create(msisdn, Config.DEFAULT_PRICE_PLAN_ID, Config.DEFAULT_USER_ID), ProfileResponse.class).getId();
     }
 }

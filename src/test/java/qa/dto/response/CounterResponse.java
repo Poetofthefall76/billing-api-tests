@@ -2,46 +2,35 @@ package qa.dto.response;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 
-/**
- * DTO для ответа API с данными счетчика ресурсов абонента.
- * Счетчик хранит остатки минут, SMS, интернета по тарифу.
- */
 @JsonIgnoreProperties(ignoreUnknown = true)
 public class CounterResponse {
     
-    /** ID счетчика (совпадает с profileId) */
     private Long id;
-    
-    /** Остаток интернет-трафика в мегабайтах */
-    private Long megabytes;
-    
-    /** Остаток времени разговора в секундах (60 секунд = 1 минута) */
-    private Long seconds;
-    
-    /** Остаток SMS сообщений */
-    private Integer sms;
-    
-    /** ID профиля-владельца счетчика */
-    private Long profileId;
-    
-    /** Статус счетчика (например: "ACTIVE") */
-    private String status;
+    private Boolean state;
+    private Long megabyteCount;
+    private Long secondsCount;
+    private Integer smsCount;
+    private String startDate;
+    private String endDate;
 
     public Long getId() { return id; }
     public void setId(Long id) { this.id = id; }
 
-    public Long getMegabytes() { return megabytes; }
-    public void setMegabytes(Long megabytes) { this.megabytes = megabytes; }
+    public Boolean getState() { return state; }
+    public void setState(Boolean state) { this.state = state; }
 
-    public Long getSeconds() { return seconds; }
-    public void setSeconds(Long seconds) { this.seconds = seconds; }
+    public Long getMegabyteCount() { return megabyteCount; }
+    public void setMegabyteCount(Long megabyteCount) { this.megabyteCount = megabyteCount; }
 
-    public Integer getSms() { return sms; }
-    public void setSms(Integer sms) { this.sms = sms; }
+    public Long getSecondsCount() { return secondsCount; }
+    public void setSecondsCount(Long secondsCount) { this.secondsCount = secondsCount; }
 
-    public Long getProfileId() { return profileId; }
-    public void setProfileId(Long profileId) { this.profileId = profileId; }
+    public Integer getSmsCount() { return smsCount; }
+    public void setSmsCount(Integer smsCount) { this.smsCount = smsCount; }
 
-    public String getStatus() { return status; }
-    public void setStatus(String status) { this.status = status; }
+    public String getStartDate() { return startDate; }
+    public void setStartDate(String startDate) { this.startDate = startDate; }
+
+    public String getEndDate() { return endDate; }
+    public void setEndDate(String endDate) { this.endDate = endDate; }
 }
